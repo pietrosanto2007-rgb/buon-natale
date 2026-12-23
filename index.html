@@ -216,7 +216,7 @@ a.btn{text-decoration:none;display:inline-block}
   <section class="scene" id="s-lock">
     <div class="big">🎁</div>
     <span class="kicker">Non ancora</span>
-    <h2>Si apre la vigilia <em>alle 21:00</em></h2>
+    <h2>Si apre la mattina di Natale <em>alle 8:00</em></h2>
     <div id="cd">--:--:--</div>
     <p id="lockSay">Non si sbircia. Babbo Natale vede tutto.</p>
     <button class="btn ghost sm" id="lockTry">Provo ad aprirlo lo stesso</button>
@@ -633,8 +633,8 @@ $('#again').onclick=()=>{ picks=[]; go('s-intro') };
 
 /* stato tra un aggiornamento e l'altro della pagina */
 const hot=window.claude?.hot;
-/* blocco fino alle 21:00 della vigilia (ora italiana). Con #anteprima alla fine dell'indirizzo si salta. */
-const APRE = new Date('2026-12-24T21:00:00+01:00').getTime();
+/* blocco fino alle 8:00 del giorno di Natale (ora italiana). Con #anteprima alla fine dell'indirizzo si salta. */
+const APRE = new Date('2026-12-25T08:00:00+01:00').getTime();
 const LOCK = ['Ho detto di no.','Pazienza, piccola Grinch.','Più tocchi, più lentamente passa il tempo.','Gli elfi stanno prendendo nota.','Ok, ammiro la costanza. Ma no.'];
 let lockN=0; $('#lockTry').onclick=()=>{ $('#lockSay').textContent=LOCK[lockN++%LOCK.length]; buzz([30,40,30]); sfx('no') };
 function locked(){ return Date.now()<APRE && location.hash!=='#anteprima' }
