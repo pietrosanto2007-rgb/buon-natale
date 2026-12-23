@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un regalo per te</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="Pagina natalizia interattiva pensata per il telefono che accompagna chi la apre verso la scoperta di un regalo. Si passa per una serie di scherzi: biscotti impossibili da rifiutare, un captcha con foto di coppia, pulsanti che scappano, un caricamento che si blocca al 99% e un pacco da scartare a colpi di dito. Alla fine si sceglie un'esperienza tra più carte. Sfondo rosso natalizio con neve, lucine, crema e oro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pine:#a31524; --pine2:#5a0812; --pine3:#d42b3a;
+  --cream:#fbf2e2; --ink:#1c2a24; --muted:#6d7b74;
+  --red:#cf2334; --red2:#9c1221; --gold:#edc15c; --gold2:#b98a26;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{
+  background:radial-gradient(120% 70% at 50% 0%, var(--pine3) 0%, var(--pine) 48%, var(--pine2) 100%) fixed;
+  color:var(--cream); font-family:Nunito,system-ui,sans-serif; font-weight:500;
+  font-size:17px; line-height:1.45; overflow-x:hidden; overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased; user-select:none; -webkit-user-select:none;
+}
+#app{position:relative;max-width:480px;margin:0 auto;min-height:100dvh;overflow:hidden}
+canvas.layer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#snow{z-index:1} #fx{z-index:60}
+
+/* lucine */
+.lights{position:absolute;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-around;z-index:5;pointer-events:none}
+.lights::before{content:"";position:absolute;left:-10px;right:-10px;top:-14px;height:26px;border-bottom:2px solid #3d060d;border-radius:0 0 50% 50%}
+.lights i{width:11px;height:17px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;margin-top:11px;animation:tw 1.6s infinite alternate}
+.lights i:nth-child(4n+1){background:#ff5a5f;color:#ff5a5f}
+.lights i:nth-child(4n+2){background:var(--gold);color:var(--gold);animation-delay:.4s;margin-top:14px}
+.lights i:nth-child(4n+3){background:#7be0a2;color:#7be0a2;animation-delay:.8s;margin-top:15px}
+.lights i:nth-child(4n){background:#8fd0ff;color:#8fd0ff;animation-delay:1.2s;margin-top:14px}
+@keyframes tw{from{opacity:.45;box-shadow:0 0 4px currentColor}to{opacity:1;box-shadow:0 0 16px 3px currentColor}}
+
+#mute{position:absolute;top:54px;right:14px;z-index:20;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:var(--cream);font-size:19px;display:none}
+
+/* scene */
+.scene{display:none;position:relative;z-index:2;min-height:100dvh;padding:86px 22px 44px;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
+.scene.on{display:flex;animation:in .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:800;margin:0;line-height:1.08;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(34px,10vw,46px)} h2{font-size:clamp(27px,8vw,36px)}
+h1 em,h2 em{font-style:italic;font-weight:600;color:var(--gold)}
+p{margin:0;max-width:32ch;text-wrap:pretty}
+.kicker{font-size:12.5px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.small{font-size:14.5px;opacity:.75}
+.big{font-size:84px;line-height:1}
+
+.btn{appearance:none;border:0;font:800 17px Nunito,sans-serif;color:#fff;padding:15px 26px;border-radius:999px;
+  color:var(--red2);background:linear-gradient(#fff,var(--cream) 60%,#eeddc0);box-shadow:0 5px 0 #c9b48d,0 12px 24px rgba(0,0,0,.35);
+  transition:transform .12s, box-shadow .12s;touch-action:manipulation;white-space:nowrap}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #c9b48d,0 4px 10px rgba(0,0,0,.35)}
+.btn.gold{color:#3a2a05;background:linear-gradient(#f7d98a,var(--gold) 55%,#d9a63a);box-shadow:0 5px 0 #8a6516,0 12px 24px rgba(0,0,0,.35)}
+.btn.ghost{background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45);color:var(--cream)}
+.btn.sm{font-size:15px;padding:11px 18px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+
+/* polaroid che girano */
+.stack{position:relative;width:210px;height:250px;margin:4px 0 8px}
+.pol{position:absolute;inset:0;background:#fff;padding:9px 9px 38px;border-radius:3px;box-shadow:0 14px 30px rgba(0,0,0,.45);
+  transition:transform .55s cubic-bezier(.3,.8,.3,1),opacity .4s}
+.pol img{width:100%;height:100%;object-fit:cover;display:block;border-radius:1px;pointer-events:none}
+.pol::after{content:attr(data-c);position:absolute;left:0;right:0;bottom:9px;font:italic 600 15px Fraunces,serif;color:#3b3b3b}
+
+#cd{font:800 54px/1 Fraunces,serif;font-variant-numeric:tabular-nums;color:var(--gold)}
+/* controllo suoneria */
+.phone{position:relative;width:132px;height:236px;border-radius:26px;background:#1b1b1d;box-shadow:0 0 0 3px #5b5b60,0 18px 34px rgba(0,0,0,.45);margin:6px 0 4px}
+.phone .scr{position:absolute;inset:7px;border-radius:20px;background:linear-gradient(160deg,#2b2b30,#101012);display:grid;place-items:center;font-size:54px}
+.phone .scr::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:11px;margin-left:-19px;border-radius:8px;background:#000}
+.phone i{position:absolute;left:-8px;width:6px;border-radius:3px 0 0 3px;background:#5b5b60}
+.phone .v1{top:74px;height:30px}.phone .v2{top:112px;height:30px}
+.phone .sw{top:40px;height:20px;background:var(--gold);animation:swb .7s infinite alternate}
+.phone .sw::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;border:3px solid var(--gold);animation:swr 1.4s infinite}
+@keyframes swb{from{background:#ff9f0a;box-shadow:0 0 0 0 #ffd76a}to{background:#fff;box-shadow:0 0 18px 6px #ffd76a}}
+@keyframes swr{from{transform:scale(.6);opacity:1}to{transform:scale(4.2);opacity:0}}
+.phone .tag{position:absolute;right:calc(100% + 26px);top:34px;white-space:nowrap;font-weight:800;font-size:14px;color:var(--gold)}
+.phone .tag::after{content:"→";margin-left:6px}
+.phone.ok .sw,.phone.ok .sw::after{animation:none}.phone.ok .sw{background:#39d98a}
+/* biscotti */
+#cookie{position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:min(480px,100%);z-index:40;padding:12px;display:none}
+#cookie .box{background:var(--cream);color:var(--ink);border-radius:18px;padding:16px 16px 14px;box-shadow:0 -6px 40px rgba(0,0,0,.5);text-align:left}
+#cookie b{font-family:Fraunces,serif;font-size:19px}
+#cookie p{font-size:14.5px;margin:4px 0 12px;max-width:none}
+#noCookie{z-index:45}
+
+/* captcha */
+.card{background:var(--cream);color:var(--ink);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.4);width:100%;max-width:360px;overflow:hidden}
+.robot{display:flex;align-items:center;gap:14px;padding:18px;text-align:left;font-weight:700}
+.chk{width:34px;height:34px;border:2.5px solid #9aa59f;border-radius:6px;background:#fff;flex:none;display:grid;place-items:center;font-size:22px;color:#1e9e57}
+.chk.spin{border-color:transparent;border-top-color:var(--red);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.robot small{margin-left:auto;text-align:center;font-size:10px;line-height:1.2;color:var(--muted);font-weight:700}
+.robot small span{display:block;font-size:24px}
+.cap-h{background:var(--red);color:#fff;padding:16px 18px;text-align:left;font-size:14.5px}
+.cap-h b{display:block;font:800 23px/1.1 Fraunces,serif;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px}
+.tile{position:relative;aspect-ratio:1;border:0;padding:0;background:#dfe6e1;overflow:hidden;font-size:46px;transition:transform .15s}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.tile.sel{transform:scale(.86)}
+.tile.sel::after{content:"✓";position:absolute;top:-4px;left:-4px;width:26px;height:26px;border-radius:50%;background:#1e7fe0;color:#fff;font:800 15px/26px Nunito;}
+.cap-f{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;gap:10px}
+.cap-f span{font-size:13px;color:var(--red2);font-weight:700;text-align:left;min-height:36px;display:flex;align-items:center}
+.cap-f .btn{box-shadow:none;border-radius:8px;padding:11px 18px;font-size:14px;background:#1e7fe0;color:#fff}
+#okCookie{color:#fff;background:linear-gradient(#e2394a,var(--red) 55%,var(--red2));box-shadow:0 4px 0 #6d0c17}
+
+/* arena pulsanti che scappano */
+.arena{position:relative;width:100%;height:250px}
+.arena .btn{position:absolute;transition:left .22s cubic-bezier(.3,1.4,.5,1),top .22s cubic-bezier(.3,1.4,.5,1),transform .12s}
+.say{min-height:2.9em;font-weight:700;color:var(--gold)}
+
+/* caricamento */
+.bar{width:100%;max-width:330px;height:22px;border-radius:999px;background:rgba(0,0,0,.4);border:2px solid var(--gold);box-sizing:content-box;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
+.bar i{display:block;height:100%;width:0;border-radius:999px;background:repeating-linear-gradient(-45deg,#2a9462 0 12px,#fff 12px 24px);background-size:34px 100%;animation:candy .7s linear infinite}
+@keyframes candy{to{background-position:34px 0}}
+#pct{font:800 64px/1 Fraunces,serif;font-variant-numeric:tabular-nums}
+
+/* finestra d'errore */
+#dlg{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:none;place-items:center;padding:24px}
+#dlg.on{display:grid}
+#dlg .win{background:#f4f4f4;color:#111;border-radius:14px;width:100%;max-width:310px;text-align:center;overflow:hidden;animation:pop .3s cubic-bezier(.3,1.5,.5,1);font-family:system-ui,sans-serif}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+#dlg .win div{padding:20px 18px 16px}
+#dlg b{display:block;font-size:17px;margin-bottom:4px}
+#dlg span{font-size:13.5px;color:#444}
+#dlg nav{display:flex;border-top:1px solid #cfcfcf}
+#dlg nav button{flex:1;border:0;background:none;padding:13px;font-size:16px;color:#0a7aff}
+#dlg nav button+button{border-left:1px solid #cfcfcf;font-weight:700}
+
+/* pacco */
+.gift{position:relative;width:176px;height:160px;transition:transform .3s cubic-bezier(.3,1.5,.5,1);touch-action:manipulation;border:0;background:none;padding:0}
+.gift .body{position:absolute;bottom:0;left:12px;right:12px;height:104px;border-radius:6px;background:linear-gradient(90deg,#e6d6b8,#fffaf0 45%,#e6d6b8);box-shadow:0 14px 26px rgba(0,0,0,.35)}
+.gift .lid{position:absolute;top:28px;left:0;right:0;height:36px;border-radius:6px;background:linear-gradient(90deg,#efe0c4,#fff 45%,#efe0c4);box-shadow:0 5px 8px rgba(0,0,0,.25);transition:transform .6s cubic-bezier(.3,1.3,.5,1),opacity .6s;z-index:2}
+.gift .rib{position:absolute;top:28px;bottom:0;left:50%;width:26px;margin-left:-13px;background:linear-gradient(90deg,var(--gold2),var(--gold),var(--gold2));z-index:3;transition:opacity .4s}
+.gift .bow{position:absolute;top:0;left:50%;z-index:4;transition:transform .6s,opacity .6s}
+.gift .bow::before,.gift .bow::after{content:"";position:absolute;top:2px;width:38px;height:28px;border:8px solid var(--gold);border-radius:50% 50% 50% 50%/60% 60% 40% 40%}
+.gift .bow::before{right:0;transform:rotate(-24deg);transform-origin:100% 100%}
+.gift .bow::after{left:0;transform:rotate(24deg);transform-origin:0 100%}
+.gift.green .body{background:linear-gradient(90deg,#17603f,#2a9462 45%,#17603f)}
+.gift.green .lid{background:linear-gradient(90deg,#1c7049,#37a873 45%,#1c7049)}
+.gift.hit{animation:shake .35s}
+@keyframes shake{20%{transform:rotate(-7deg) scale(1.05)}50%{transform:rotate(6deg) scale(1.08)}80%{transform:rotate(-3deg)}}
+.gift.open .lid{transform:translateY(-90px) rotate(-22deg);opacity:0}
+.gift.open .bow{transform:translateY(-110px) rotate(30deg);opacity:0}
+.gift.open .rib{opacity:0}
+.taps{display:flex;gap:7px}
+.taps i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.2);transition:.2s}
+.taps i.on{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+
+/* giostra 3D di foto */
+.ringwrap{width:100%;height:230px;perspective:900px;display:grid;place-items:center;margin:6px 0}
+.ring{position:relative;width:112px;height:150px;transform-style:preserve-3d;animation:ring 22s linear infinite}
+.ring img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:4px solid #fff;border-radius:4px;box-shadow:0 8px 20px rgba(0,0,0,.4);backface-visibility:hidden}
+@keyframes ring{from{transform:rotateX(-6deg) rotateY(0)}to{transform:rotateX(-6deg) rotateY(-360deg)}}
+
+/* buono */
+.ticket{position:relative;width:100%;max-width:350px;background:var(--cream);color:var(--ink);border-radius:18px;padding:24px 22px 20px;
+  box-shadow:0 20px 44px rgba(0,0,0,.45);transform:rotate(-2deg);
+  -webkit-mask:radial-gradient(circle 13px at 0 62%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 62%,#0000 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 13px at 0 62%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 62%,#0000 98%,#000) right/51% 100% no-repeat}
+.ticket .kicker{color:var(--red)}
+.ticket h2{color:var(--red2);margin:6px 0 16px;font-size:34px}
+.ticket dl{margin:0;padding-top:18px;border-top:2px dashed #c9bfa9;display:grid;grid-template-columns:auto 1fr;gap:7px 14px;text-align:left;font-size:15px}
+.ticket dt{font-weight:800;color:var(--muted);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;padding-top:3px}
+.ticket dd{margin:0;font-weight:700}
+
+.hero{width:100%;max-width:350px;aspect-ratio:4/3;object-fit:cover;border-radius:18px;border:5px solid #fff;box-shadow:0 14px 30px rgba(0,0,0,.4);transform:rotate(1.5deg)}
+.trip{position:relative;width:100%;max-width:350px;height:64px;border-bottom:3px dashed rgba(255,255,255,.3);overflow:hidden}
+.trip .hotel{position:absolute;right:6px;bottom:0;font-size:46px;line-height:1.05}
+.trip .car{position:absolute;left:0;bottom:-2px;font-size:32px;transform:scaleX(-1);animation:drive 5s cubic-bezier(.4,0,.3,1) infinite}
+@keyframes drive{0%{left:-40px}70%,100%{left:calc(100% - 96px)}}
+.trip .z{position:absolute;right:26px;bottom:44px;color:#fff;font-size:15px;opacity:0;animation:puff 5s infinite}
+.trip .z2{animation-delay:.35s;right:14px}.trip .z3{animation-delay:.7s;right:38px}
+@keyframes puff{0%,68%{opacity:0;transform:translateY(14px) scale(.5)}78%{opacity:1}100%{opacity:0;transform:translateY(-14px) scale(1.2)}}
+/* slot */
+.slot{display:flex;gap:8px;background:#3d060d;padding:10px;border-radius:16px;box-shadow:inset 0 0 0 2px var(--gold2)}
+.slot b{width:74px;height:86px;border-radius:10px;background:var(--cream);display:grid;place-items:center;font-size:44px}
+
+/* esperienze */
+.deck{display:flex;gap:14px;width:calc(100% + 44px);margin:0 -22px;padding:10px 12% 18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.deck::-webkit-scrollbar{display:none}
+.exp{flex:0 0 100%;min-width:0;scroll-snap-align:center;background:var(--cream);color:var(--ink);border-radius:22px;padding:22px 18px 18px;box-shadow:0 14px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;gap:8px;transition:box-shadow .2s,transform .2s}
+.exp .ico{font-size:66px;line-height:1.1}
+.exp .pic{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+.exp{text-decoration:none}
+.exp:active{transform:scale(.97)}
+.exp .cta{margin-top:8px;background:var(--red);color:#fff;font-weight:800;font-size:15px;border-radius:999px;padding:10px 18px}
+.exp h3{font:800 24px/1.1 Fraunces,serif;margin:0;color:var(--red2)}
+.exp p{font-size:15px;color:#44524b}
+.exp button{margin-top:8px;border:2px solid var(--red);background:#fff;color:var(--red);font:800 15px Nunito;border-radius:999px;padding:10px 18px}
+.exp.sel{box-shadow:0 0 0 4px var(--gold),0 14px 30px rgba(0,0,0,.4)}
+.exp.sel button{background:var(--red);color:#fff}
+.nav{display:flex;align-items:center;gap:16px}
+.nav button{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:var(--cream);font-size:20px}
+
+#toast{position:fixed;left:50%;top:62px;transform:translate(-50%,-30px);z-index:80;background:#fff;color:var(--ink);font-weight:800;font-size:15px;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;transition:.3s;max-width:86vw;text-align:center;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.picks{background:rgba(255,255,255,.08);border-radius:16px;padding:14px 18px;font-weight:700;max-width:340px}
+a.btn{text-decoration:none;display:inline-block}
+@media (prefers-reduced-motion:reduce){.ring{animation-duration:80s}.lights i{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" class="layer"></canvas>
+<canvas id="fx" class="layer"></canvas>
+
+<div id="app">
+  <div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <button id="mute" aria-label="Musica">🔔</button>
+
+  <!-- 1 · inizio -->
+  <section class="scene" id="s-lock">
+    <div class="big">🎁</div>
+    <span class="kicker">Non ancora</span>
+    <h2>Si apre la vigilia <em>alle 21:00</em></h2>
+    <div id="cd">--:--:--</div>
+    <p id="lockSay">Non si sbircia. Babbo Natale vede tutto.</p>
+    <button class="btn ghost sm" id="lockTry">Provo ad aprirlo lo stesso</button>
+  </section>
+
+  <section class="scene on" id="s-sound">
+    <span class="kicker">Prima di iniziare</span>
+    <h2>Togli il <em>silenzioso</em></h2>
+    <div class="phone" aria-hidden="true">
+      <i class="sw"></i><i class="v1"></i><i class="v2"></i>
+      <span class="tag">questo qui</span>
+      <div class="scr"><span id="sndIco">🔕</span></div>
+    </div>
+    <p id="sndTxt">Sul lato sinistro dell'iPhone, in alto, c'è la levetta che lampeggia qui sopra: spostala verso lo schermo (non devi più vedere l'arancione) e alza il volume.</p>
+    <button class="btn" id="sndTest">Prova il suono 🔔</button>
+    <div class="row" id="sndAsk" hidden>
+      <button class="btn gold" id="sndYes">Sì, si sente!</button>
+      <button class="btn ghost sm" id="sndNo">Non sento niente</button>
+    </div>
+  </section>
+
+  <section class="scene" id="s-intro">
+    <div class="stack" id="stack1"></div>
+    <span class="kicker">Consegna speciale</span>
+    <h1>Ehi tu.<br><em>Sì, proprio tu.</em></h1>
+    <p>Babbo Natale ha lasciato qui una cosa per te. Prima però vuole essere sicuro che sei davvero tu.</p>
+    <button class="btn" id="start">Vediamo 🎄</button>
+    <p class="small">Alza il volume, se puoi</p>
+  </section>
+
+  <!-- 2 · captcha -->
+  <section class="scene" id="s-captcha">
+    <span class="kicker">Controllo di sicurezza</span>
+    <h2>Dimostra che <em>non sei il Grinch</em></h2>
+    <div class="card" id="robotCard">
+      <div class="robot" id="robot">
+        <div class="chk" id="chk"></div>
+        <span>Non sono il Grinch</span>
+        <small><span>🎅</span>reGRINCHA</small>
+      </div>
+    </div>
+    <div class="card" id="capCard" hidden>
+      <div class="cap-h">Seleziona tutte le caselle con<b>il ragazzo più bello del mondo</b></div>
+      <div class="grid" id="grid"></div>
+      <div class="cap-f"><span id="capMsg"></span><button class="btn" id="verify">VERIFICA</button></div>
+    </div>
+  </section>
+
+  <!-- 3 · pulsante che scappa -->
+  <section class="scene" id="s-brava">
+    <span class="kicker">Domanda ufficiale</span>
+    <h2>Sei stata <em>brava</em> quest'anno?</h2>
+    <p class="say" id="bravaSay">Rispondi sinceramente. Gli elfi hanno le registrazioni.</p>
+    <div class="arena" id="arena">
+      <button class="btn" id="bravaSi" style="left:6%;top:30px">Sì, bravissima</button>
+      <button class="btn ghost" id="bravaNo" style="right:6%;top:30px">Insomma…</button>
+    </div>
+  </section>
+
+  <!-- 4 · caricamento finto -->
+  <section class="scene" id="s-load">
+    <span class="kicker">Polo Nord → casa tua</span>
+    <h2>Scarico il tuo regalo…</h2>
+    <div id="pct">0%</div>
+    <div class="bar"><i id="bar"></i></div>
+    <p class="say" id="loadMsg"></p>
+  </section>
+
+  <!-- 5 · regalo finto -->
+  <section class="scene" id="s-fake">
+    <span class="kicker">Finalmente</span>
+    <h2 id="fakeT">Eccolo. <em>Aprilo!</em></h2>
+    <button class="gift green" id="fakeGift" aria-label="Apri il pacco"><span class="bow"></span><span class="lid"></span><span class="body"></span><span class="rib"></span></button>
+    <div id="fakeOut" hidden>
+      <div class="big">🧦</div>
+      <h2>Un paio di <em>calzini</em>.</h2>
+      <p style="margin:10px auto 18px">Di lana. Grigi. Taglia unica. Li ho scelti col cuore.</p>
+      <div class="row">
+        <button class="btn ghost sm" id="fakeOk">Grazie… 😐</button>
+        <button class="btn sm" id="fakeNo">Voglio quello vero</button>
+      </div>
+    </div>
+    <p class="small" id="fakeHint">Tocca il pacco</p>
+  </section>
+
+  <!-- 6 · pacco vero -->
+  <section class="scene" id="s-gift">
+    <span class="kicker">Ok, scherzavo</span>
+    <h2>Quello vero è <em>questo</em>.</h2>
+    <p class="say" id="giftSay">È chiuso bene. Toccalo finché non si apre.</p>
+    <div style="height:210px;display:grid;place-items:center;width:100%">
+      <button class="gift" id="gift" aria-label="Scarta il pacco"><span class="bow"></span><span class="lid"></span><span class="body"></span><span class="rib"></span></button>
+    </div>
+    <div class="taps" id="taps"></div>
+  </section>
+
+  <!-- 7 · noi due -->
+  <section class="scene" id="s-noi">
+    <span class="kicker">Niente calzini</span>
+    <h2>Il regalo vero<br><em>siamo io e te.</em></h2>
+    <div class="ringwrap"><div class="ring" id="ring"></div></div>
+    <p>Più precisamente: io, te e un posto dove non dobbiamo fare niente.</p>
+    <button class="btn gold" data-go="s-ticket">Cioè? 👀</button>
+  </section>
+
+  <!-- 8 · buono -->
+  <section class="scene" id="s-ticket">
+    <img id="wkImg" class="hero" alt="" hidden>
+    <div class="trip" aria-hidden="true"><span class="hotel">🏨</span><span class="car">🚗</span><span class="z z1">♥</span><span class="z z2">♥</span><span class="z z3">♥</span></div>
+    <div class="ticket">
+      <span class="kicker">Buono regalo · Natale</span>
+      <h2>Un weekend in hotel, solo noi due</h2>
+      <dl>
+        <dt>Per</dt><dd>Te e me</dd>
+        <dt>Quando</dt><dd>Lo scegliamo insieme</dd>
+        <dt>Sveglia</dt><dd>Vietata</dd>
+        <dt>Incluso</dt><dd>Un'esperienza da fare insieme</dd>
+      </dl>
+    </div>
+    <p style="margin-top:8px">Aspetta, la parte bella è l'ultima riga.</p>
+    <button class="btn" data-go="s-slot">Quale esperienza?</button>
+  </section>
+
+  <!-- 9 · ruota truccata -->
+  <section class="scene" id="s-slot">
+    <span class="kicker">Esperienza a sorpresa</span>
+    <h2>Lasciamo decidere <em>al destino</em></h2>
+    <div class="slot"><b id="r1">🎁</b><b id="r2">🎁</b><b id="r3">🎁</b></div>
+    <p class="say" id="slotSay">Tira la leva e vediamo cosa esce.</p>
+    <button class="btn gold" id="spin">Tira la leva 🎰</button>
+    <button class="btn" id="slotNext" hidden>Ah, ecco 😌</button>
+  </section>
+
+  <!-- 10 · esperienze -->
+  <section class="scene" id="s-exp" style="justify-content:flex-start">
+    <span class="kicker">Si sceglie insieme</span>
+    <h2>Cosa facciamo? <em>Lo decidiamo insieme.</em></h2>
+    <p class="small">Tocca la carta che ti ispira e me lo scrivi su WhatsApp.</p>
+    <div class="deck" id="deck"></div>
+    <div class="nav"><button id="prev" aria-label="Precedente">←</button><span class="small">scorri le tre carte</span><button id="next" aria-label="Successiva">→</button></div>
+    <button class="btn ghost sm" id="expDone">Vai avanti →</button>
+  </section>
+
+  <!-- 11 · domanda finale -->
+  <section class="scene" id="s-ask">
+    <div class="big">🧳</div>
+    <h2>Allora, <em>parti con me?</em></h2>
+    <p class="say" id="askSay"></p>
+    <div class="row" style="min-height:150px">
+      <button class="btn gold" id="yes">Sì!</button>
+      <button class="btn ghost sm" id="no">No</button>
+    </div>
+  </section>
+
+  <!-- 12 · fine -->
+  <section class="scene" id="s-end">
+    <div class="stack" id="stack2"></div>
+    <h1>Si parte. <em>Buon Natale, amore.</em></h1>
+    <div class="picks">Cosa facciamo lì lo decidiamo insieme, io e te, con calma ♥</div>
+    <a class="btn" id="wa" target="_blank" rel="noopener">Scrivimi 💌</a>
+    <button class="btn ghost sm" id="again">Rivedi tutto da capo</button>
+  </section>
+</div>
+
+<div id="cookie"><div class="box">
+  <b>🍪 Questo sito usa biscotti</b>
+  <p>Quelli di Natale, con la cannella. Servono a renderti più felice. Accetti?</p>
+  <div class="row" style="justify-content:flex-start">
+    <button class="btn sm" id="okCookie">Accetto tutti</button>
+    <button class="btn ghost sm" id="noCookie" style="color:var(--ink);box-shadow:inset 0 0 0 1.5px #b9b2a2">Rifiuto</button>
+  </div>
+</div></div>
+
+<div id="dlg"><div class="win">
+  <div><b id="dlgT"></b><span id="dlgP"></span></div>
+  <nav><button id="dlgA"></button><button id="dlgB"></button></nav>
+</div></div>
+<div id="toast"></div>
+
+<script>
+/* ====== COSE DA PERSONALIZZARE ====== */
+const FOTO = [1,2,3,4,5,6,7,8].map(n => `foto/${n}.jpg`);
+const DIDASCALIE = ['noi ♥','che belli','la mia preferita','cena a casa','in macchina','relax','specchio','sul divano'];
+/* Le immagini in extra/ sono facoltative: se il file non c'è, resta l'emoji. */
+const WEEKEND_IMG = 'extra/weekend.jpg';
+const WHATSAPP = '393714311135'; /* numero a cui arrivano i messaggi, con prefisso 39 */
+const wa = t => 'https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(t);
+const ESPERIENZE = [
+  {img:'extra/bubble.jpg', ico:'🫧', t:'Bubble room', d:'Una notte in una bolla trasparente: noi due a letto, sopra solo le stelle.', cta:'Mi ispira questa', msg:'Ho aperto il regalo ♥ Mi ispira la bubble room 🫧'},
+  {img:'extra/spa.jpg', ico:'🧖‍♀️', t:'Hotel con spa', d:'Sauna, idromassaggio, accappatoio tutto il giorno. Usciamo che non ci ricordiamo come ci chiamiamo.', cta:'Mi ispira questa', msg:'Ho aperto il regalo ♥ Mi ispira l\'hotel con spa 🧖‍♀️'},
+  {img:'extra/insieme.jpg', ico:'💑', t:'Decidiamo insieme', d:'Nessuna delle due, tutte e due o un\'idea tua: ci sediamo e lo scegliamo io e te.', cta:'Decidiamo insieme', msg:'Ho aperto il regalo ♥ Decidiamo insieme cosa fare?'}
+];
+/* ==================================== */
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p) } catch(e){} };
+const rnd = (a,b) => a + Math.random()*(b-a);
+let cur = 's-sound', picks = [], tok = 0;
+
+function toast(msg, ms=2300){ sfx('pop'); const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('on'),ms) }
+function go(id){ cur=id; tok++; $$('.scene').forEach(s=>s.classList.toggle('on',s.id===id)); scrollTo(0,0); sfx('bells'); (enter[id]||(()=>{}))() }
+function dialog(t,p,a,b){ return new Promise(res=>{ $('#dlgT').textContent=t; $('#dlgP').textContent=p; $('#dlgA').textContent=a; $('#dlgB').textContent=b;
+  $('#dlg').classList.add('on'); $('#dlgA').onclick=()=>{$('#dlg').classList.remove('on');res('a')}; $('#dlgB').onclick=()=>{$('#dlg').classList.remove('on');res('b')} }) }
+function tween(from,to,ms,fn){ return new Promise(r=>{ const t0=Date.now(); const iv=setInterval(()=>{ const k=Math.min(1,(Date.now()-t0)/ms); fn(from+(to-from)*k); if(k>=1){clearInterval(iv);r()} },30) }) }
+$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+/* ---------- neve ---------- */
+(function(){ const c=$('#snow'), x=c.getContext('2d'); let W,H,fl=[];
+  function size(){ W=c.width=innerWidth; H=c.height=innerHeight; fl=Array.from({length:Math.round(W/7)},()=>({x:rnd(0,W),y:rnd(0,H),r:rnd(1,3.4),v:rnd(.3,1.2),p:rnd(0,6)})) }
+  size(); addEventListener('resize',size);
+  (function f(t){ x.clearRect(0,0,W,H); x.fillStyle='rgba(255,255,255,.8)';
+    for(const s of fl){ s.y+=s.v; s.x+=Math.sin(t/1400+s.p)*.35; if(s.y>H+4){s.y=-4;s.x=rnd(0,W)} x.globalAlpha=.3+s.r/5; x.beginPath(); x.arc(s.x,s.y,s.r,0,7); x.fill() }
+    requestAnimationFrame(f) })(0);
+})();
+
+/* ---------- coriandoli ---------- */
+const fx=$('#fx'), fxc=fx.getContext('2d'); let parts=[], fxOn=false;
+function confetti(n=120, ox=.5, oy=.45){ sfx('crackle'); fx.width=innerWidth; fx.height=innerHeight; const col=['#cf2334','#edc15c','#fbf2e2','#2a9462','#ff8a94'];
+  for(let i=0;i<n;i++){ const a=rnd(0,6.28), v=rnd(4,15); parts.push({x:fx.width*ox,y:fx.height*oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-6,w:rnd(6,12),h:rnd(4,8),r:rnd(0,6),vr:rnd(-.3,.3),c:col[i%5],l:rnd(70,130)}) }
+  if(!fxOn){ fxOn=true; (function f(){ fxc.clearRect(0,0,fx.width,fx.height);
+    parts=parts.filter(p=>p.l-->0&&p.y<fx.height+20);
+    for(const p of parts){ p.vy+=.35; p.vx*=.985; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; fxc.save(); fxc.translate(p.x,p.y); fxc.rotate(p.r); fxc.globalAlpha=Math.min(1,p.l/30); fxc.fillStyle=p.c; fxc.fillRect(-p.w/2,-p.h/2,p.w,p.h); fxc.restore() }
+    parts.length?requestAnimationFrame(f):(fxOn=false,fxc.clearRect(0,0,fx.width,fx.height)) })() }
+}
+
+/* ---------- musichetta (Jingle Bells, sintetizzata) ---------- */
+let ac=null, muted=false, playing=false;
+const N={C:523.25,D:587.33,E:659.25,F:698.46,G:783.99};
+function note(f,t,d){ const o=ac.createOscillator(), g=ac.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.11,t+.015); g.gain.exponentialRampToValueAtTime(.0008,t+d*1.6); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d*1.7)
+  const o2=ac.createOscillator(), g2=ac.createGain(); o2.type='sine'; o2.frequency.value=f*3; g2.gain.setValueAtTime(.025,t); g2.gain.exponentialRampToValueAtTime(.0005,t+.25); o2.connect(g2).connect(ac.destination); o2.start(t); o2.stop(t+.3) }
+function startAudio(){ try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); ac.resume(); $('#mute').style.display='block' }catch(e){} }
+$('#mute').onclick=()=>{ muted=!muted; $('#mute').textContent=muted?'🔕':'🔔'; if(ac) muted?ac.suspend():ac.resume() };
+function blip(f=880,d=.09){ if(!ac||muted) return; try{ note(f,ac.currentTime,d) }catch(e){} }
+
+/* ---------- effetti sonori (tutti sintetizzati, nessun file audio) ---------- */
+function unlock(){ try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(!muted) ac.resume() }catch(e){} }
+addEventListener('pointerdown',unlock,true); addEventListener('keydown',unlock,true);
+let nbuf=null;
+function tone(f,d,o={}){ const t=ac.currentTime+(o.at||0), os=ac.createOscillator(), g=ac.createGain(); os.type=o.type||'sine'; os.frequency.setValueAtTime(f,t); if(o.to) os.frequency.exponentialRampToValueAtTime(o.to,t+d);
+  g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(o.vol||.15,t+(o.att||.008)); g.gain.exponentialRampToValueAtTime(.0001,t+d); os.connect(g).connect(ac.destination); os.start(t); os.stop(t+d+.05) }
+function noise(d,o={}){ if(!nbuf){ nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate); const c=nbuf.getChannelData(0); for(let i=0;i<c.length;i++) c[i]=Math.random()*2-1 }
+  const t=ac.currentTime+(o.at||0), src=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); src.buffer=nbuf; src.loop=true; f.type=o.ft||'bandpass'; f.frequency.setValueAtTime(o.f||1500,t); if(o.fto) f.frequency.exponentialRampToValueAtTime(o.fto,t+d); f.Q.value=o.q||1;
+  g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(o.vol||.2,t+(o.att||.01)); g.gain.exponentialRampToValueAtTime(.0001,t+d); src.connect(f).connect(g).connect(ac.destination); src.start(t,Math.random()*.5); src.stop(t+d+.05) }
+const SFX={
+  tap(){ tone(700,.06,{type:'triangle',to:420,vol:.12}); noise(.03,{f:3000,vol:.06}) },
+  whoosh(){ noise(.28,{f:400,fto:3200,q:2,vol:.22,att:.08}) },
+  boing(){ tone(180,.35,{to:520,vol:.2}); tone(360,.3,{type:'triangle',to:900,vol:.06,at:.02}) },
+  squeak(){ tone(900,.12,{to:2200,vol:.1}) },
+  pop(){ tone(420,.09,{to:1200,vol:.2}) },
+  unpop(){ tone(660,.14,{to:330,vol:.1}) },
+  no(){ tone(196,.16,{type:'sawtooth',vol:.09}); tone(147,.28,{type:'sawtooth',vol:.09,at:.15}) },
+  ok(){ [659,784,1047].forEach((f,i)=>tone(f,.25,{type:'triangle',at:i*.08,vol:.14})) },
+  ding(){ tone(1568,.7,{vol:.14}); tone(3136,.4,{vol:.05}) },
+  heart(){ tone(880,.12,{vol:.13}); tone(1320,.3,{vol:.13,at:.09}) },
+  tick(){ tone(1200,.025,{type:'square',vol:.04}) },
+  crunch(){ for(let i=0;i<5;i++) noise(.05,{at:i*.07,f:1800+Math.random()*1500,q:2,vol:.2}) },
+  down(){ tone(900,.7,{type:'sawtooth',to:70,vol:.12}); noise(.5,{f:2000,fto:200,vol:.08}) },
+  up(){ tone(200,.9,{type:'triangle',to:1200,vol:.1}) },
+  error(){ tone(440,.12,{type:'square',vol:.08}); tone(440,.12,{type:'square',vol:.08,at:.18}); tone(330,.3,{type:'square',vol:.08,at:.36}) },
+  drum(d=1.6){ for(let t=0,i=0;t<d;t+=.045,i++) noise(.05,{at:t,f:220+i*3,q:.8,ft:'lowpass',vol:.07+.16*t/d}) },
+  trombone(){ [[311,.32],[293,.32],[277,.32],[262,.9]].reduce((at,[f,d])=>{ tone(f,d,{type:'sawtooth',to:f*.94,vol:.1,at,att:.04}); return at+d*.95 },0) },
+  cymbal(at=0){ noise(1.1,{at,f:7000,ft:'highpass',vol:.12}) },
+  tada(){ [[523,.12,0],[523,.12,.13],[523,.12,.26],[784,.9,.39]].forEach(([f,d,at])=>{ tone(f,d,{type:'sawtooth',vol:.07,at}); tone(f*1.5,d,{type:'triangle',vol:.07,at}); tone(f*2,d,{type:'triangle',vol:.05,at}) }); SFX.cymbal(.39) },
+  bells(){ for(let i=0;i<6;i++){ noise(.07,{at:i*.11,f:6500,q:6,vol:.13}); tone(4200+i%2*500,.08,{at:i*.11,vol:.035}) } },
+  crackle(){ for(let i=0;i<14;i++) noise(.03,{at:Math.random()*.6,f:2500+Math.random()*5000,q:3,vol:.12}); tone(300,.25,{to:1400,vol:.08}) },
+  rip(){ noise(.18,{f:900,fto:4000,q:1.5,vol:.2}) },
+  thud(){ tone(140,.16,{to:50,vol:.3}); noise(.05,{f:300,ft:'lowpass',vol:.15}) },
+  lever(){ tone(300,.1,{type:'square',to:120,vol:.08}); noise(.08,{f:800,vol:.1}) },
+  jackpot(){ for(let i=0;i<12;i++) tone([1047,1319,1568,2093][i%4],.09,{type:'square',at:i*.07,vol:.05}) },
+  honk(){ for(const at of [0,.2]) for(const f of [392,494]) tone(f,at?.22:.13,{type:'square',vol:.05,at}) },
+  sparkle(){ [1568,2093,2637,3136,4186].forEach((f,i)=>tone(f,.25,{at:i*.06,vol:.07})) },
+  slide(){ tone(600,.16,{type:'triangle',to:900,vol:.07}) },
+  grow(n=1){ tone(300+n*90,.2,{type:'triangle',to:450+n*130,vol:.13}) }
+};
+function sfx(n,...a){ if(!ac||muted) return; try{ SFX[n](...a) }catch(e){} }
+addEventListener('click',e=>{ if(e.target.closest('button,a')) sfx('tap') },true);
+
+
+/* ---------- polaroid che girano ---------- */
+function stack(el){ const order=FOTO.map((_,i)=>i);
+  el.innerHTML=FOTO.map((src,i)=>`<div class="pol" data-c="${DIDASCALIE[i]||''}"><img src="${src}" alt=""></div>`).join('');
+  const cards=[...el.children], pose=['rotate(-3deg)','rotate(5deg) translate(12px,6px)','rotate(-8deg) translate(-14px,10px)'];
+  const lay=()=>order.forEach((ci,pos)=>{ const c=cards[ci]; c.style.zIndex=20-pos; c.style.opacity=pos<3?1:0; c.style.transform=pose[pos]||'scale(.9)' });
+  lay(); setInterval(()=>{ if(!el.closest('.scene').classList.contains('on')) return; const top=cards[order[0]];
+    top.style.transform='translateX(125%) rotate(20deg)'; setTimeout(()=>{ order.push(order.shift()); lay() },420) },2300) }
+stack($('#stack1')); stack($('#stack2'));
+
+/* ---------- giostra 3D ---------- */
+$('#ring').innerHTML=FOTO.map((s,i)=>`<img src="${s}" alt="" style="transform:rotateY(${i*360/FOTO.length}deg) translateZ(158px)">`).join('');
+
+/* ---------- pulsanti che scappano ---------- */
+function dodge(btn, box, avoid){ const a=box, b=btn.getBoundingClientRect(); let x,y,i=0;
+  do{ x=rnd(a.left+8,a.right-b.width-8); y=rnd(a.top+8,a.bottom-b.height-8) }
+  while(++i<30 && (Math.hypot(x-b.left,y-b.top)<110 || (avoid&&hit({left:x,top:y,right:x+b.width,bottom:y+b.height},avoid.getBoundingClientRect()))));
+  return {x,y} }
+const hit=(a,b)=>!(a.right<b.left-8||a.left>b.right+8||a.bottom<b.top-8||a.top>b.bottom+8);
+
+/* biscotti */
+let ck=0; const CK=['Rifiuto','Dai, sono buoni','Li ha fatti la nonna','Ok ok, accetto'];
+$('#start').onclick=()=>{ startAudio(); go('s-captcha') };
+/* controllo suoneria: la pagina non può leggere la levetta, quindi suona e chiede conferma */
+let sndN=0;
+function sndPlay(){ unlock(); sfx('bells'); setTimeout(()=>sfx('tada'),500); $('#sndIco').textContent='🔔'; $('#sndTest').textContent='Risuona 🔔'; $('#sndAsk').hidden=false; $('#sndTxt').textContent='Ho appena suonato una fanfara. L\'hai sentita?' }
+$('#sndTest').onclick=sndPlay;
+$('#sndNo').onclick=()=>{ sndN++; $('#sndIco').textContent='🔕'; buzz([60,60,60]);
+  $('#sndTxt').textContent= sndN<2 ? 'Allora sei in silenzioso. Sposta la levetta che lampeggia verso lo schermo, alza il volume con i due tasti sotto e riprova.' : 'Sui modelli più nuovi al posto della levetta c\'è un tasto: tienilo premuto finché compare la campanella. Poi alza il volume e riprova.';
+  setTimeout(sndPlay,2600) };
+$('#sndYes').onclick=()=>{ $('.phone').classList.add('ok'); sfx('ok'); go('s-intro') };
+let cookieDone=false;
+function closeCookie(){ cookieDone=true; sfx('crunch'); $('#cookie').style.display='none'; const n=$('#noCookie'); n.style.cssText+=';position:static'; toast('Biscotti accettati 🍪 Ottima scelta') }
+$('#okCookie').onclick=closeCookie;
+$('#noCookie').addEventListener('pointerdown',e=>{ if(ck>=3) return; e.preventDefault(); ck++; const n=e.currentTarget, r=n.getBoundingClientRect();
+  if(n.style.position!=='fixed'){ n.style.position='fixed'; n.style.left=r.left+'px'; n.style.top=r.top+'px'; n.style.transition='left .22s,top .22s'; n.getBoundingClientRect() }
+  const p=dodge(n,{left:0,top:70,right:Math.min(innerWidth,document.documentElement.clientWidth),bottom:innerHeight-190});
+  n.style.left=p.x+'px'; n.style.top=p.y+'px'; n.textContent=CK[ck]; buzz(20); sfx(ck%2?'boing':'whoosh'); sfx('squeak') });
+$('#noCookie').onclick=e=>{ if(ck>=3||e.detail===0) closeCookie() };
+
+/* captcha */
+$('#robot').onclick=async()=>{ const c=$('#chk'); if(c.classList.contains('spin')) return; c.classList.add('spin'); for(let i=0;i<8;i++) setTimeout(()=>sfx('tick'),i*150); await sleep(1300); sfx('no'); c.classList.remove('spin'); c.textContent='?'; c.style.color='var(--red)';
+  toast('Mmm. Sospetto. Serve un controllo in più.'); await sleep(900); $('#robotCard').hidden=true; $('#capCard').hidden=false };
+const tiles=[...FOTO.map((s,i)=>({img:s})), {emo:'⛄'}].sort((a,b)=>a.emo?0:Math.random()-.5);
+tiles.splice(4,0,tiles.splice(tiles.findIndex(t=>t.emo),1)[0]);
+$('#grid').innerHTML=tiles.map(t=>`<button class="tile" data-ok="${t.img?1:0}">${t.img?`<img src="${t.img}" alt="">`:t.emo}</button>`).join('');
+$$('.tile').forEach(t=>t.onclick=()=>{ t.classList.toggle('sel'); sfx(t.classList.contains('sel')?'pop':'unpop') });
+let capTry=0;
+$('#verify').onclick=async()=>{ const m=$('#capMsg'), all=$$('.tile'), okSel=all.filter(t=>t.dataset.ok==='1'&&t.classList.contains('sel')).length, snow=all.some(t=>t.dataset.ok==='0'&&t.classList.contains('sel'));
+  if(snow){ m.textContent='Il pupazzo di neve è carino, ma no.'; buzz([30,40,30]); sfx('no'); return }
+  if(okSel<FOTO.length){ m.textContent= okSel? `Ne mancano ${FOTO.length-okSel}. Lui è in tutte 😌` : 'Devi sceglierne almeno una, dai.'; buzz([30,40,30]); sfx('no'); return }
+  if(capTry++===0){ m.textContent='Verifica fallita: troppo bella per essere umana. Riprova.'; buzz([30,40,30]); sfx('no'); return }
+  m.style.color='#1e9e57'; m.textContent='Ok, sei proprio tu ♥'; sfx('ok'); confetti(50,.5,.6); await sleep(1200); go('s-brava') };
+
+/* sei stata brava? */
+let bd=0; const BS=['Sicura sicura?','E quella volta che mi hai rubato le patatine?','E la coperta che ti prendi tutta ogni notte?','Babbo Natale sta ricontrollando…','Va bene, va bene. Ti credo.'];
+const si=$('#bravaSi');
+si.addEventListener('pointerdown',e=>{ if(bd>=BS.length-1) return; e.preventDefault(); const ar=$('#arena').getBoundingClientRect(); const p=dodge(si,ar,$('#bravaNo'));
+  si.style.left=(p.x-ar.left)+'px'; si.style.top=(p.y-ar.top)+'px'; $('#bravaSay').textContent=BS[bd++]; buzz(20); sfx(bd%2?'whoosh':'boing'); sfx('squeak');
+  if(bd>=BS.length-1){ setTimeout(()=>{ $('#bravaSay').textContent=BS[BS.length-1]; si.textContent='Sì, bravissima ✓'; sfx('ok') },900) } });
+si.onclick=e=>{ if(bd>=BS.length-1||e.detail===0) go('s-load') };
+$('#bravaNo').onclick=async()=>{ sfx('ding'); $('#bravaSay').textContent='Almeno sei onesta. Regalo sbloccato lo stesso.'; await sleep(1500); go('s-load') };
+
+/* caricamento */
+const enter={};
+enter['s-intro']=()=>{ if(!cookieDone) setTimeout(()=>{ if(cur==='s-intro') $('#cookie').style.display='block' },900) };
+enter['s-load']=async()=>{ const my=tok, bar=$('#bar'), pct=$('#pct'), msg=$('#loadMsg'); let lastTick=0; const set=v=>{ bar.style.width=v+'%'; pct.textContent=Math.round(v)+'%'; if(Math.abs(v-lastTick)>=3){ lastTick=v; sfx('tick') } };
+  const step=async(a,b,ms,t)=>{ if(my!==tok) throw 0; msg.textContent=t; await tween(a,b,ms,set) };
+  try{ set(0);
+    await step(0,34,1500,'Sveglio le renne…'); await step(34,61,1500,'Rudolph cerca parcheggio…'); await step(61,88,1500,'Incarto con troppo scotch…'); await step(88,99,1300,'Quasi fatto…');
+    for(let i=0;i<4;i++) setTimeout(()=>my===tok&&sfx('tick'),i*400); await sleep(1600); msg.textContent='99%… ci siamo… giuro…'; for(let i=0;i<5;i++) setTimeout(()=>my===tok&&sfx('tick'),i*440); await sleep(2200); if(my!==tok) return; sfx('down');
+    await step(99,12,600,'Ops. Un elfo è inciampato nel cavo.'); buzz([40,60,40]); sfx('thud'); await sleep(1300); if(my!==tok) return; sfx('up');
+    await step(12,100,1700,'Riprovo. Stavolta sul serio.'); sfx('ding'); await sleep(400); if(my!==tok) return;
+    buzz(80); sfx('error'); const r=await dialog('Errore 404','Regalo non trovato. Forse sei stata meno brava di quanto dici.','Annulla','Riprova');
+    if(r==='a'){ sfx('error'); await dialog('Impossibile annullare','Il Natale non si può annullare. Ci abbiamo provato.','Ok','Ok') }
+    toast('Scherzavo, eccolo'); go('s-fake')
+  }catch(e){} };
+
+/* regalo finto */
+enter['s-fake']=()=>{ $('#fakeGift').classList.remove('open'); $('#fakeGift').hidden=false; $('#fakeOut').hidden=true; $('#fakeHint').hidden=false; $('#fakeT').innerHTML='Eccolo. <em>Aprilo!</em>' };
+$('#fakeGift').onclick=async()=>{ const g=$('#fakeGift'); if(g.classList.contains('open')) return; g.classList.add('open'); $('#fakeHint').hidden=true; buzz(40); sfx('rip'); sfx('drum',1.7);
+  $('#fakeT').innerHTML='Il tuo regalo è<em>…</em>'; await sleep(1700); g.hidden=true; $('#fakeT').textContent=''; $('#fakeOut').hidden=false; confetti(90); sfx('trombone') };
+$('#fakeOk').onclick=async()=>{ sfx('honk'); toast('Quella faccia. Dovevi vederla.'); await sleep(1400); go('s-gift') };
+$('#fakeNo').onclick=()=>go('s-gift');
+
+/* pacco vero */
+const TAPS=9; let gt=0;
+const GS=['Ancora.','Più forte!','Ehi, dove vai?','Preso. Continua.','Ahia, piano!','Il nastro sta cedendo…','Ancora due…','Ultimo colpo!'];
+enter['s-gift']=()=>{ gt=0; const g=$('#gift'); g.classList.remove('open'); g.style.transform=''; $('#taps').innerHTML='<i></i>'.repeat(TAPS); $('#giftSay').textContent='È chiuso bene. Toccalo finché non si apre.' };
+$('#gift').onclick=async()=>{ const g=$('#gift'); if(gt>=TAPS) return; gt++; $$('#taps i')[gt-1].classList.add('on'); buzz(25); sfx('thud'); blip(400+gt*70,.07); if(gt===3) sfx('whoosh'); if(gt===5) sfx('squeak'); if(gt===6) sfx('boing'); if(gt>=7&&gt<TAPS) sfx('rip');
+  g.classList.remove('hit'); void g.offsetWidth; g.classList.add('hit'); $('#giftSay').textContent=GS[gt-1]||'';
+  if(gt===3) g.style.transform=`translate(${Math.random()<.5?-90:90}px,-40px) rotate(10deg)`;
+  else if(gt===5) g.style.transform='translate(0,20px) scale(.55)';
+  else if(gt===6) g.style.transform='scale(1.15)';
+  else if(gt<TAPS) g.style.transform='';
+  if(gt===TAPS){ g.style.transform='scale(1.2)'; g.classList.add('open'); $('#giftSay').textContent=''; buzz([60,40,120]); sfx('rip'); sfx('tada'); confetti(200,.5,.5); await sleep(1300); go('s-noi') } };
+
+enter['s-noi']=()=>{ sfx('sparkle'); confetti(60,.5,.3) };
+{const w=$('#wkImg'); w.onload=()=>w.hidden=false; w.onerror=()=>w.remove(); w.src=WEEKEND_IMG}
+enter['s-ticket']=()=>{ const my=tok; sfx('tada'); confetti(140,.5,.4); buzz(60); setTimeout(()=>my===tok&&sfx('honk'),3400) };
+
+/* ruota truccata */
+const EMO=['🧖‍♀️','🍷','🕯️','♨️','🏔️','🎁','💆‍♂️'];
+enter['s-slot']=()=>{ $('#spin').hidden=false; $('#slotNext').hidden=true; $('#slotSay').textContent='Tira la leva e vediamo cosa esce.'; ['#r1','#r2','#r3'].forEach(r=>$(r).textContent='🎁') };
+$('#spin').onclick=async()=>{ const my=tok; $('#spin').hidden=true; sfx('lever'); $('#slotSay').textContent='Gira gira gira…'; const tk=setInterval(()=>sfx('tick'),90);
+  const ivs=['#r1','#r2','#r3'].map(r=>setInterval(()=>{ $(r).textContent=EMO[Math.floor(Math.random()*EMO.length)]; },80));
+  for(let i=0;i<3;i++){ await sleep(i?800:1300); clearInterval(ivs[i]); $('#r'+(i+1)).textContent='💆‍♂️'; buzz(30); sfx('thud'); blip(600+i*150,.12) }
+  clearInterval(tk);
+  if(my!==tok) return; sfx('jackpot'); confetti(70,.5,.4);
+  $('#slotSay').textContent='È uscito: un massaggio di due ore. Che fai TU a ME.'; await sleep(2600); if(my!==tok) return;
+  sfx('trombone'); $('#slotSay').textContent='Va bene, la ruota era truccata. Quella vera la scegliamo insieme.'; $('#slotNext').hidden=false };
+$('#slotNext').onclick=()=>go('s-exp');
+
+/* esperienze */
+const deck=$('#deck');
+deck.innerHTML=ESPERIENZE.map((e,i)=>`<a class="exp" data-i="${i}" href="${wa(e.msg)}" target="_blank" rel="noopener"><div class="ico">${e.ico}</div><img class="pic" src="${e.img}" alt="" hidden onload="this.hidden=false;this.previousElementSibling.hidden=true" onerror="this.remove()"><h3>${e.t}</h3><p>${e.d}</p><span class="cta">${e.cta} 💌</span></a>`).join('');
+const stepDeck=d=>{ const w=deck.querySelector('.exp').offsetWidth+14; deck.scrollBy({left:d*w,behavior:'smooth'}); sfx('slide') };
+$('#prev').onclick=()=>stepDeck(-1); $('#next').onclick=()=>stepDeck(1);
+addEventListener('keydown',e=>{ if(cur==='s-exp'){ if(e.key==='ArrowLeft')stepDeck(-1); if(e.key==='ArrowRight')stepDeck(1) } });
+enter['s-exp']=()=>{ deck.scrollLeft=0 };
+$('#expDone').onclick=()=>go('s-ask');
+
+/* parti con me? */
+let nn=0; const NO=['No','Sicura?','Ripensaci','Guarda che è gratis','C\'è la colazione a letto','Ultima possibilità','Sì'];
+enter['s-ask']=()=>{ nn=0; $('#no').textContent='No'; $('#no').style.transform=$('#yes').style.transform=''; $('#askSay').textContent='' };
+$('#no').onclick=()=>{ if(nn>=NO.length-1) return yes(); nn++; $('#no').textContent=NO[nn]; $('#yes').style.transform=`scale(${1+nn*.22})`; $('#no').style.transform=`scale(${Math.max(.55,1-nn*.09)})`;
+  $('#askSay').textContent=nn<3?'Risposta sbagliata. Riprova.':'Il "Sì" sta diventando difficile da mancare.'; buzz(20); sfx('no'); setTimeout(()=>sfx('grow',nn),320) };
+function yes(){ go('s-end') }
+$('#yes').onclick=yes;
+
+/* fine */
+enter['s-end']=async()=>{ const my=tok;
+  $('#wa').href=wa('Ho aperto il regalo ♥ Parto con te! Quando decidiamo cosa fare?');
+  buzz([80,50,80,50,200]); sfx('tada'); setTimeout(()=>my===tok&&sfx('sparkle'),1300); for(let i=0;i<5&&my===tok;i++){ confetti(120,rnd(.2,.8),rnd(.25,.5)); await sleep(700) } };
+$('#again').onclick=()=>{ picks=[]; go('s-intro') };
+
+/* stato tra un aggiornamento e l'altro della pagina */
+const hot=window.claude?.hot;
+/* blocco fino alle 21:00 della vigilia (ora italiana). Con #anteprima alla fine dell'indirizzo si salta. */
+const APRE = new Date('2026-12-24T21:00:00+01:00').getTime();
+const LOCK = ['Ho detto di no.','Pazienza, piccola Grinch.','Più tocchi, più lentamente passa il tempo.','Gli elfi stanno prendendo nota.','Ok, ammiro la costanza. Ma no.'];
+let lockN=0; $('#lockTry').onclick=()=>{ $('#lockSay').textContent=LOCK[lockN++%LOCK.length]; buzz([30,40,30]); sfx('no') };
+function locked(){ return Date.now()<APRE && location.hash!=='#anteprima' }
+function lockTick(){ if(!locked()){ if(cur==='s-lock'){ go('s-sound'); confetti(120) } return }
+  let t=Math.ceil((APRE-Date.now())/1000); const g=Math.floor(t/86400); t%=86400; const p=n=>String(n).padStart(2,'0');
+  $('#cd').textContent=(g?g+'g ':'')+p(Math.floor(t/3600))+':'+p(Math.floor(t%3600/60))+':'+p(t%60); setTimeout(lockTick,1000) }
+function boot(d){ if(locked()){ go('s-lock'); lockTick(); return } d=d||{}; if(Array.isArray(d.picks)) picks=d.picks; if(d.scene&&d.scene!=='s-sound'&&document.getElementById(d.scene)) go(d.scene) }
+try{ hot?.snapshot(()=>({scene:cur,picks})) }catch(e){}
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+</script>
+</body>
+</html>
